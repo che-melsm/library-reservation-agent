@@ -110,6 +110,13 @@ public class SmartReserveOrchestratorImpl implements SmartReserveOrchestrator {
         }
         String q = question == null ? "" : question.trim();
 
+        // Clarification must not commit or discard a pending choice, even in live mode.
+        if (q.matches("(?i)^(确认|确定|是|同意|立即预约|yes|取消|不要了|算了|不预约了|中止|停止).*?[?？].*")) {
+            String answer = "当前候选仍保留。要提交请回复「确认」，放弃请回复「取消」。";
+            appendTurnToHistory(history, question, answer);
+            return answer;
+        }
+
         if (isCancelMessage(q)) {
             String result = smartReserveToolService.tryCancelFlow(sessionId);
             if (result == null) return null;
@@ -154,8 +161,8 @@ public class SmartReserveOrchestratorImpl implements SmartReserveOrchestrator {
 
     private boolean isConfirmationMessage(String q) {
         if (q.isBlank()) return false;
-        String s = q.toLowerCase(Locale.ROOT).replaceAll("[。！!？?\\s]", "");
-        return s.matches("^(确认|确定|确认预约|是|是的|同意|立即预约|yes)$");
+        String s = q.strip().toLowerCase(Locale.ROOT);
+        return s.matches("(确认|确定|确认预约|是|是的|同意|立即预约|yes)[。！!]*");
     }
 
     private boolean isSwitchMessage(String q) {
@@ -163,8 +170,7 @@ public class SmartReserveOrchestratorImpl implements SmartReserveOrchestrator {
     }
 
     private boolean isCancelMessage(String q) {
-        String s = q.toLowerCase(Locale.ROOT);
-        return s.matches("^(取消|不要了|算了|不预约了|中止|停止).*") || s.equals("取消");
+        return q.strip().matches("(取消|取消预约|取消当前预约|取消本次预约|不要了|算了|不预约了|中止|停止)[。！!]*");
     }
 
     private boolean isToolSuccess(String json) {
